@@ -18,12 +18,14 @@ if [[ -n ${VIRTUAL_ENV:-} && -x $VIRTUAL_ENV/bin/pip ]]; then
   PIP="$VIRTUAL_ENV/bin/pip"
 else
   local_pip=""
+  shopt -s nullglob
   for candidate in "$ROOT"/.direnv/python-*/bin/pip; do
     if [[ -x $candidate ]]; then
       local_pip=$candidate
       break
     fi
   done
+  shopt -u nullglob
   if [[ -n $local_pip ]]; then
     PIP=$local_pip
   elif command -v pip3 >/dev/null 2>&1; then
