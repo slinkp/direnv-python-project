@@ -145,8 +145,14 @@ _pyproject_bootstrap() {
 #
 # Wraps stdlib layout_python, upgrades pip when the venv is newly created,
 # adds ./scripts to PATH, and one-shot bootstraps scaffold + deps when the
-# .direnv marker is absent.
+# .direnv marker is absent. If the directory is not a git work tree, runs
+# `git init .` before anything else.
 layout_pyproject() {
+  if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    log_status "pyproject: git init ."
+    git init .
+  fi
+
   local python=${1:-python3}
   [[ $# -gt 0 ]] && shift
 

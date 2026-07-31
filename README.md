@@ -22,6 +22,7 @@ direnv allow
 
 ### Every load
 
+- `git init .` if the directory is not already a git work tree (runs before anything else)
 - Stdlib `layout python` behavior (venv under `.direnv/python-$version`, on `PATH`)
 - Upgrade pip when the venv was just created
 - `PATH_add scripts` (so `freeze-requirements` works after bootstrap)
