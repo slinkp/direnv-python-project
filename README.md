@@ -1,14 +1,53 @@
 # pyproject-direnv-recipe
 
-Personal [direnv](https://direnv.net/) layout recipe (`layout pyproject`) that wraps stdlib `layout python` and one-shot bootstraps a new Python project to my preferences (venv + pip, requirements-minimal workflow, tool config, etc.).
+Personal [direnv](https://direnv.net/) layout recipe (`layout pyproject`) that wraps stdlib `layout python` and one-shot bootstraps a Python project to my preferences.
 
-Install by symlinking the lib script into `~/.config/direnv/lib/`. Usage in a project `.envrc`:
+## Install
 
 ```bash
-layout pyproject          # or: layout pyproject python3.14
+mkdir -p ~/.config/direnv/lib
+ln -sf /absolute/path/to/slinkp-pyproject-recipe/pyproject.sh ~/.config/direnv/lib/pyproject.sh
 ```
 
-Design details were locked in a grilling session; implementation still TBD.
+The lib resolves templates via the real path of that symlink, so keep the clone where the link points.
+
+## Usage
+
+In a project directory:
+
+```bash
+echo 'layout pyproject' > .envrc   # or: layout pyproject python3.14
+direnv allow
+```
+
+### Every load
+
+- Stdlib `layout python` behavior (venv under `.direnv/python-$version`, on `PATH`)
+- Upgrade pip when the venv was just created
+- `PATH_add scripts` (so `freeze-requirements` works after bootstrap)
+
+### One-shot bootstrap (no `.direnv/pyproject-bootstrapped` marker)
+
+Scaffold **missing** files only (STDERR warning per skip; never overwrite):
+
+- `requirements-minimal.txt` (seed lint/test/LSP deps + workflow comment)
+- `pyproject.toml` (Black / flake8 / mypy tool config only)
+- `README.md`, `.gitignore`, `scripts/freeze-requirements.sh`
+
+Then sync deps:
+
+1. **No `requirements.txt`:** `pip install -r requirements-minimal.txt` → `pip freeze > requirements.txt`
+2. **Has `requirements.txt`:** install lockfile → if minimal exists, install minimal + freeze (catch forgotten pins); if minimal was removed, warn and skip that pair
+
+Write marker `.direnv/pyproject-bootstrapped` (UTC timestamp + recipe URL). Fresh clones lack `.direnv/`, so they bootstrap again and install.
+
+After the marker exists: no scaffold, no auto-install/freeze. Missing files are assumed intentional.
+
+### Day-to-day deps
+
+1. Edit `requirements-minimal.txt` (unversioned)
+2. `pip install -r requirements-minimal.txt`
+3. `freeze-requirements` → regenerates `requirements.txt` from the project venv
 
 ## Likely follow-ups
 
