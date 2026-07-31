@@ -32,7 +32,7 @@ Scaffold **missing** files only (STDERR warning per skip; never overwrite):
 
 - `requirements-minimal.txt` (seed lint/test/LSP deps + workflow comment)
 - `pyproject.toml` (Black / flake8 / mypy tool config only)
-- `README.md`, `.gitignore`, `scripts/freeze-requirements.sh`
+- `README.md`, `.gitignore`, `scripts/freeze-requirements`
 
 Then sync deps:
 

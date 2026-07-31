@@ -89,8 +89,8 @@ _pyproject_scaffold() {
   _pyproject_scaffold_readme "$PWD/README.md" "$templates/project-README.md"
 
   mkdir -p "$PWD/scripts"
-  _pyproject_scaffold_file "$PWD/scripts/freeze-requirements.sh" "$templates/freeze-requirements.sh"
-  chmod +x "$PWD/scripts/freeze-requirements.sh" 2>/dev/null || true
+  _pyproject_scaffold_file "$PWD/scripts/freeze-requirements" "$templates/freeze-requirements"
+  chmod +x "$PWD/scripts/freeze-requirements" 2>/dev/null || true
 }
 
 _pyproject_bootstrap() {

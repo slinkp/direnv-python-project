@@ -18,7 +18,7 @@ Typical workflow:
 
 1. Add a package name (no version) to `requirements-minimal.txt`
 2. `pip install -r requirements-minimal.txt`
-3. `freeze-requirements` (on `PATH` via `scripts/`) to regenerate `requirements.txt`
+3. `freeze-requirements` (on `PATH` from `scripts/`) to regenerate `requirements.txt`
 
 ## Tooling
 

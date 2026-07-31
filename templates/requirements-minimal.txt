@@ -2,7 +2,7 @@
 #
 # Workflow: add packages here (no versions), then:
 #   pip install -r requirements-minimal.txt
-#   freeze-requirements
+#   freeze-requirements   # on PATH via scripts/
 # See README.md (Dependencies) for details.
 
 pytest
