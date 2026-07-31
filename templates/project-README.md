@@ -1,0 +1,27 @@
+# {{PROJECT_NAME}}
+
+Brief description of this project.
+
+## Environment
+
+This project uses [direnv](https://direnv.net/) with `layout pyproject` to create
+and activate a local Python virtualenv under `.direnv/`. After cloning, `cd`
+into the directory and run `direnv allow` (once the layout is installed in your
+direnv lib).
+
+## Dependencies
+
+Direct dependencies are listed unversioned in `requirements-minimal.txt`.
+Pinned transitive deps live in `requirements.txt`.
+
+Typical workflow:
+
+1. Add a package name (no version) to `requirements-minimal.txt`
+2. `pip install -r requirements-minimal.txt`
+3. `freeze-requirements` (on `PATH` via `scripts/`) to regenerate `requirements.txt`
+
+## Tooling
+
+The virtualenv includes pytest, Black, flake8, mypy, and Python LSP helpers.
+Tool settings live in `pyproject.toml`. Run `detect-secrets scan` yourself when
+you want a baseline (`.secrets.baseline` is gitignored).

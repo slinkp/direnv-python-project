@@ -1,0 +1,16 @@
+.direnv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.DS_Store
+tmp/
+.cache/
+.secrets.baseline

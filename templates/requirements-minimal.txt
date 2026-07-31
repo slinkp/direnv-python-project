@@ -1,0 +1,18 @@
+# Unversioned direct dependencies for this project.
+#
+# Workflow: add packages here (no versions), then:
+#   pip install -r requirements-minimal.txt
+#   freeze-requirements
+# See README.md (Dependencies) for details.
+
+pytest
+black
+flake8
+flake8-pyproject
+flake8-bugbear
+mypy
+python-lsp-server
+pylsp-mypy
+python-lsp-black
+typing_extensions
+detect-secrets
