@@ -1,5 +1,9 @@
 # direnv lib: layout pyproject
 # Symlink into ~/.config/direnv/lib/pyproject.sh
+#
+# Recipe: https://github.com/slinkp/pyproject-direnv-recipe
+
+_PYPROJECT_RECIPE_URL="https://github.com/slinkp/pyproject-direnv-recipe"
 
 # Resolve this file's directory even when loaded via symlink.
 _pyproject_recipe_dir() {
@@ -39,10 +43,109 @@ _pyproject_expected_virtual_env() {
   echo "$(direnv_layout_dir)/python-$python_version"
 }
 
+# Create dest from template if missing; warn on STDERR if skipped.
+_pyproject_scaffold_file() {
+  local dest=$1
+  local src=$2
+  if [[ -e $dest ]]; then
+    echo "pyproject bootstrap: skipping existing $dest" >&2
+    return 0
+  fi
+  mkdir -p "$(dirname "$dest")"
+  cp "$src" "$dest"
+  log_status "pyproject bootstrap: created $dest"
+}
+
+_pyproject_scaffold_readme() {
+  local dest=$1
+  local src=$2
+  if [[ -e $dest ]]; then
+    echo "pyproject bootstrap: skipping existing $dest" >&2
+    return 0
+  fi
+  local name
+  name=$(basename "$PWD")
+  sed "s/{{PROJECT_NAME}}/$name/g" "$src" > "$dest"
+  log_status "pyproject bootstrap: created $dest"
+}
+
+_pyproject_write_marker() {
+  local marker=$1
+  mkdir -p "$(dirname "$marker")"
+  {
+    echo "# Bootstrapped by ${_PYPROJECT_RECIPE_URL}"
+    date -u +%Y-%m-%dT%H:%M:%SZ
+  } > "$marker"
+  log_status "pyproject bootstrap: wrote $marker"
+}
+
+_pyproject_scaffold() {
+  local templates
+  templates=$(_pyproject_recipe_dir)/templates
+
+  _pyproject_scaffold_file "$PWD/requirements-minimal.txt" "$templates/requirements-minimal.txt"
+  _pyproject_scaffold_file "$PWD/pyproject.toml" "$templates/pyproject.toml"
+  _pyproject_scaffold_file "$PWD/.gitignore" "$templates/gitignore"
+  _pyproject_scaffold_readme "$PWD/README.md" "$templates/project-README.md"
+
+  mkdir -p "$PWD/scripts"
+  _pyproject_scaffold_file "$PWD/scripts/freeze-requirements.sh" "$templates/freeze-requirements.sh"
+  chmod +x "$PWD/scripts/freeze-requirements.sh" 2>/dev/null || true
+}
+
+_pyproject_bootstrap() {
+  local marker pip
+  marker=$(direnv_layout_dir)/pyproject-bootstrapped
+
+  if [[ -f $marker ]]; then
+    return 0
+  fi
+
+  if [[ -z ${VIRTUAL_ENV:-} || ! -x $VIRTUAL_ENV/bin/pip ]]; then
+    log_error "pyproject bootstrap: VIRTUAL_ENV/pip not available"
+    return 1
+  fi
+  pip=$VIRTUAL_ENV/bin/pip
+
+  log_status "pyproject: bootstrapping project in $PWD"
+  _pyproject_scaffold
+
+  # Always upgrade pip during bootstrap (no-op if already current).
+  log_status "pyproject bootstrap: upgrading pip"
+  "$pip" install --upgrade pip
+
+  if [[ ! -f $PWD/requirements.txt ]]; then
+    # Case 1: first-time project — install minimal, then freeze.
+    if [[ ! -f $PWD/requirements-minimal.txt ]]; then
+      echo "pyproject bootstrap: missing requirements-minimal.txt; skip install/freeze" >&2
+    else
+      log_status "pyproject bootstrap: pip install -r requirements-minimal.txt"
+      "$pip" install -r "$PWD/requirements-minimal.txt"
+      log_status "pyproject bootstrap: freezing requirements.txt"
+      "$pip" freeze > "$PWD/requirements.txt"
+    fi
+  else
+    # Case 2: clone / existing lockfile — install lockfile, then minimal + freeze if present.
+    log_status "pyproject bootstrap: pip install -r requirements.txt"
+    "$pip" install -r "$PWD/requirements.txt"
+    if [[ -f $PWD/requirements-minimal.txt ]]; then
+      log_status "pyproject bootstrap: pip install -r requirements-minimal.txt"
+      "$pip" install -r "$PWD/requirements-minimal.txt"
+      log_status "pyproject bootstrap: freezing requirements.txt"
+      "$pip" freeze > "$PWD/requirements.txt"
+    else
+      echo "pyproject bootstrap: requirements-minimal.txt missing; skip minimal install + freeze" >&2
+    fi
+  fi
+
+  _pyproject_write_marker "$marker"
+}
+
 # Usage: layout pyproject [<python_exe>]
 #
 # Wraps stdlib layout_python, upgrades pip when the venv is newly created,
-# and adds ./scripts to PATH.
+# adds ./scripts to PATH, and one-shot bootstraps scaffold + deps when the
+# .direnv marker is absent.
 layout_pyproject() {
   local python=${1:-python3}
   [[ $# -gt 0 ]] && shift
@@ -62,4 +165,6 @@ layout_pyproject() {
   fi
 
   PATH_add scripts
+
+  _pyproject_bootstrap || return $?
 }
