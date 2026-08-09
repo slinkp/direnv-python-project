@@ -1,4 +1,4 @@
-# pyproject-direnv-recipe
+# direnv-python-project recipe
 
 Personal [direnv](https://direnv.net/) layout recipe (`layout pyproject`) that wraps stdlib `layout python` and one-shot bootstraps a Python project to my preferences.
 
