@@ -53,6 +53,7 @@ _pyproject_scaffold_file() {
   fi
   mkdir -p "$(dirname "$dest")"
   cp "$src" "$dest"
+  _PYPROJECT_BOOTSTRAPPED_FILES+=("$dest")
   log_status "pyproject bootstrap: created $dest"
 }
 
@@ -66,6 +67,7 @@ _pyproject_scaffold_readme() {
   local name
   name=$(basename "$PWD")
   sed "s/{{PROJECT_NAME}}/$name/g" "$src" > "$dest"
+  _PYPROJECT_BOOTSTRAPPED_FILES+=("$dest")
   log_status "pyproject bootstrap: created $dest"
 }
 
@@ -94,7 +96,8 @@ _pyproject_scaffold() {
 }
 
 _pyproject_bootstrap() {
-  local marker pip
+  local marker pip git_initialized
+  git_initialized=${1:-0}
   marker=$(direnv_layout_dir)/pyproject-bootstrapped
 
   if [[ -f $marker ]]; then
@@ -108,6 +111,7 @@ _pyproject_bootstrap() {
   pip=$VIRTUAL_ENV/bin/pip
 
   log_status "pyproject: bootstrapping project in $PWD"
+  _PYPROJECT_BOOTSTRAPPED_FILES=()
   _pyproject_scaffold
 
   # Always upgrade pip during bootstrap (no-op if already current).
@@ -123,6 +127,7 @@ _pyproject_bootstrap() {
       "$pip" install -r "$PWD/requirements-minimal.txt"
       log_status "pyproject bootstrap: freezing requirements.txt"
       "$pip" freeze > "$PWD/requirements.txt"
+      _PYPROJECT_BOOTSTRAPPED_FILES+=("$PWD/requirements.txt")
     fi
   else
     # Case 2: clone / existing lockfile — install lockfile, then minimal + freeze if present.
@@ -139,6 +144,17 @@ _pyproject_bootstrap() {
   fi
 
   _pyproject_write_marker "$marker"
+
+  if [[ $git_initialized -eq 1 ]]; then
+    if git rev-parse --verify HEAD >/dev/null 2>&1; then
+      echo "pyproject bootstrap: not adding bootstrapped files; Git repository already has commits" >&2
+    elif ((${#_PYPROJECT_BOOTSTRAPPED_FILES[@]})); then
+      git add -- "${_PYPROJECT_BOOTSTRAPPED_FILES[@]}" || return $?
+      git commit -m "Initial commit" -m "Bootstrapped via direnv-python-project recipe" || return $?
+    fi
+  else
+    echo "pyproject bootstrap: not adding bootstrapped files; Git repository already existed" >&2
+  fi
 }
 
 # Usage: layout pyproject [<python_exe>]
@@ -148,9 +164,11 @@ _pyproject_bootstrap() {
 # .direnv marker is absent. If the directory is not a git work tree, runs
 # `git init .` before anything else.
 layout_pyproject() {
+  local git_initialized=0
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     log_status "pyproject: git init ."
-    git init .
+    git init . || return $?
+    git_initialized=1
   fi
 
   local python=${1:-python3}
@@ -172,5 +190,5 @@ layout_pyproject() {
 
   PATH_add scripts
 
-  _pyproject_bootstrap || return $?
+  _pyproject_bootstrap "$git_initialized" || return $?
 }
