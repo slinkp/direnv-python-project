@@ -25,7 +25,8 @@ direnv allow
 - `git init .` if the directory is not already a git work tree (runs before anything else)
 - Stdlib `layout python` behavior (venv under `.direnv/python-$version`, on `PATH`)
 - Upgrade pip when the venv was just created
-- `PATH_add scripts` (so `freeze-requirements` works after bootstrap)
+- `PATH_add scripts` (so `freeze-requirements` / `lint` work after bootstrap)
+- When `git init .` was just run, commit newly scaffolded files as `Initial commit` with a note that they were bootstrapped by this recipe. Existing repositories are never staged or committed.
 
 ### One-shot bootstrap (no `.direnv/pyproject-bootstrapped` marker)
 
@@ -33,7 +34,7 @@ Scaffold **missing** files only (STDERR warning per skip; never overwrite):
 
 - `requirements-minimal.txt` (seed lint/test/LSP deps + workflow comment)
 - `pyproject.toml` (Black / flake8 / mypy tool config only)
-- `README.md`, `.gitignore`, `scripts/freeze-requirements`
+- `README.md`, `.gitignore`, `scripts/freeze-requirements`, `scripts/lint`
 
 Then sync deps:
 
@@ -41,6 +42,8 @@ Then sync deps:
 2. **Has `requirements.txt`:** install lockfile → if minimal exists, install minimal + freeze (catch forgotten pins); if minimal was removed, warn and skip that pair
 
 Write marker `.direnv/pyproject-bootstrapped` (UTC timestamp + recipe URL). Fresh clones lack `.direnv/`, so they bootstrap again and install.
+
+On the initial bootstrap, only files newly created by the scaffold (including a newly generated `requirements.txt`) are added. This automatic commit is made only when this invocation just initialized the repository and it has no commits. Otherwise, a notice is printed to STDERR and the files are left unstaged.
 
 After the marker exists: no scaffold, no auto-install/freeze. Missing files are assumed intentional.
 
@@ -56,5 +59,4 @@ Parked for later (no design detail yet):
 
 - Wrapper script to standardize how tests are run
 - Rules/conventions files so agents do things my way
-- Wrapper script to run all Python linters
 - Git commit hook to run linters and tests and block commits on failure (must be bypassable)

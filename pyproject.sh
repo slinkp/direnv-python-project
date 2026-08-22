@@ -93,6 +93,8 @@ _pyproject_scaffold() {
   mkdir -p "$PWD/scripts"
   _pyproject_scaffold_file "$PWD/scripts/freeze-requirements" "$templates/freeze-requirements"
   chmod +x "$PWD/scripts/freeze-requirements" 2>/dev/null || true
+  _pyproject_scaffold_file "$PWD/scripts/lint" "$templates/lint"
+  chmod +x "$PWD/scripts/lint" 2>/dev/null || true
 }
 
 _pyproject_bootstrap() {

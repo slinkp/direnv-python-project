@@ -23,5 +23,7 @@ Typical workflow:
 ## Tooling
 
 The virtualenv includes pytest, Black, flake8, mypy, and Python LSP helpers.
-Tool settings live in `pyproject.toml`. Run `detect-secrets scan` yourself when
-you want a baseline (`.secrets.baseline` is gitignored).
+Tool settings live in `pyproject.toml`. Run `lint` (on `PATH` from `scripts/`)
+to run Black, flake8, optional secrets scanners, and mypy. Run
+`detect-secrets scan` yourself when you want a baseline (`.secrets.baseline`
+is gitignored).
