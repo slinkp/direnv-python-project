@@ -1,24 +1,45 @@
 #!/usr/bin/env bash
 
-# echo $PATH
-# which flake8
-# which black
+# Run black, flake8, optional secret scanners, and mypy.
+#
+# Usage: black-flake8-mypy [--check] [PATH] [TOOL_ARGS...]
+#   --check   Run black --check instead of reformatting files
 
 status=0
+CHECK=0
+WHERE="."
+TOOL_ARGS=()
 
-if [ "$1" != "" ]; then
-    WHERE="$1"
-    shift
-else
-    WHERE="."
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check)
+            CHECK=1
+            shift
+            ;;
+        --help|-h)
+            sed -n '2,5p' "$0"
+            exit 0
+            ;;
+        *)
+            WHERE="$1"
+            shift
+            TOOL_ARGS=("$@")
+            break
+            ;;
+    esac
+done
+
+BLACK_ARGS=()
+if [ "$CHECK" = 1 ]; then
+    BLACK_ARGS=(--check)
 fi
 
 echo Black...
-if ! black "$WHERE" "$@"; then
+if ! black "${BLACK_ARGS[@]}" "$WHERE" "${TOOL_ARGS[@]}"; then
   status=1
 fi
 echo Flake8...
-if ! flake8 "$WHERE" "$@"; then
+if ! flake8 "$WHERE" "${TOOL_ARGS[@]}"; then
   status=1
 fi
 # Optional secrets scan (runs only if tools are installed)
@@ -37,18 +58,22 @@ else
   echo "detect-secrets not installed, skipping"
 fi
 
+GITLEAKS_BASELINE=.gitleaks-baseline.json
 
 if command -v gitleaks >/dev/null 2>&1; then
   echo "gitleaks..."
-  if ! gitleaks detect --exit-code 1; then
-    status=1
+  if [ -f "$GITLEAKS_BASELINE" ]; then
+    gitleaks detect --baseline-path "$GITLEAKS_BASELINE" --exit-code 1 || status=1
+  else
+    echo "No gitleaks baseline found; consider gitleaks git --report-path $GITLEAKS_BASELINE"
+    gitleaks detect --exit-code 1 || status=1
   fi
 else
   echo "gitleaks not installed, skipping"
 fi
 
 echo Mypy...
-if ! mypy "$WHERE" "$@"; then
+if ! mypy "$WHERE" "${TOOL_ARGS[@]}"; then
   status=1
 fi
 
