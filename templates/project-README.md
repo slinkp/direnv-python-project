@@ -27,3 +27,6 @@ Tool settings live in `pyproject.toml`. Run `lint` (on `PATH` from `scripts/`)
 to run Black, flake8, optional secrets scanners, and mypy. Run
 `detect-secrets scan` yourself when you want a baseline (`.secrets.baseline`
 is gitignored).
+
+Commits run `lint --check` through the installed `githooks/pre-commit` hook.
+Use `git commit --no-verify` to bypass it.

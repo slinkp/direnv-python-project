@@ -26,7 +26,7 @@ direnv allow
 - Stdlib `layout python` behavior (venv under `.direnv/python-$version`, on `PATH`)
 - Upgrade pip when the venv was just created
 - `PATH_add scripts` (so `freeze-requirements` / `lint` work after bootstrap)
-- When `git init .` was just run, commit newly scaffolded files as `Initial commit` with a note that they were bootstrapped by this recipe. Existing repositories are never staged or committed.
+- On the first bootstrap, install `githooks/pre-commit` as the repository's Git hooks path after any initial skeleton commit
 
 ### One-shot bootstrap (no `.direnv/pyproject-bootstrapped` marker)
 
@@ -34,7 +34,7 @@ Scaffold **missing** files only (STDERR warning per skip; never overwrite):
 
 - `requirements-minimal.txt` (seed lint/test/LSP deps + workflow comment)
 - `pyproject.toml` (Black / flake8 / mypy tool config only)
-- `README.md`, `.gitignore`, `scripts/freeze-requirements`, `scripts/lint`
+- `README.md`, `.gitignore`, `scripts/freeze-requirements`, `scripts/lint`, `githooks/pre-commit`
 
 Then sync deps:
 
@@ -53,11 +53,10 @@ After the marker exists: no scaffold, no auto-install/freeze. Missing files are 
 2. `pip install -r requirements-minimal.txt`
 3. `freeze-requirements` → regenerates `requirements.txt` from the project venv
 4. `lint` → runs Black, flake8, optional secrets scanners, and mypy
+5. Commits run `lint --check` through `githooks/pre-commit`; bypass with `git commit --no-verify`
 
 ## Likely follow-ups
-
 Parked for later (no design detail yet):
 
 - Wrapper script to standardize how tests are run
 - Rules/conventions files so agents do things my way
-- Git commit hook to run linters and tests and block commits on failure (must be bypassable)

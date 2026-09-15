@@ -80,6 +80,22 @@ _pyproject_write_marker() {
   } > "$marker"
   log_status "pyproject bootstrap: wrote $marker"
 }
+_pyproject_install_githooks() {
+  local hook=$PWD/githooks/pre-commit
+  if [[ ! -f $hook ]]; then
+    echo "pyproject bootstrap: githooks/pre-commit is missing; skip hook installation" >&2
+    return 0
+  fi
+
+  chmod +x "$hook" 2>/dev/null || true
+  if git config core.hooksPath githooks; then
+    log_status "pyproject bootstrap: installed git hooks from githooks/"
+  else
+    log_error "pyproject bootstrap: failed to set git config core.hooksPath"
+    return 1
+  fi
+}
+
 
 _pyproject_scaffold() {
   local templates
@@ -95,6 +111,8 @@ _pyproject_scaffold() {
   chmod +x "$PWD/scripts/freeze-requirements" 2>/dev/null || true
   _pyproject_scaffold_file "$PWD/scripts/lint" "$templates/lint"
   chmod +x "$PWD/scripts/lint" 2>/dev/null || true
+  _pyproject_scaffold_file "$PWD/githooks/pre-commit" "$templates/pre-commit"
+  chmod +x "$PWD/githooks/pre-commit" 2>/dev/null || true
 }
 
 _pyproject_bootstrap() {
@@ -157,6 +175,7 @@ _pyproject_bootstrap() {
   else
     echo "pyproject bootstrap: not adding bootstrapped files; Git repository already existed" >&2
   fi
+  _pyproject_install_githooks || return $?
 }
 
 # Usage: layout pyproject [<python_exe>]
