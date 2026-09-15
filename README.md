@@ -52,6 +52,7 @@ After the marker exists: no scaffold, no auto-install/freeze. Missing files are 
 1. Edit `requirements-minimal.txt` (unversioned)
 2. `pip install -r requirements-minimal.txt`
 3. `freeze-requirements` → regenerates `requirements.txt` from the project venv
+4. `lint` → runs Black, flake8, optional secrets scanners, and mypy
 
 ## Likely follow-ups
 
